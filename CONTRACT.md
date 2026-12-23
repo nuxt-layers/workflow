@@ -1,9 +1,9 @@
-# Workflow public contract — Booking-facing target facet
+# Workflow public contract — Booking and Message Queue target facets
 
 | Status | Value |
 |---|---|
 | Version | 1.0.0-target (proposed) |
-| Scope | Only the approved Workflow interfaces consumed by Booking |
+| Scope | Approved Workflow interfaces consumed by Booking and Message Queue |
 | Implementation / release / verification | Not established; this is a target proposal, not an accepted operational dependency |
 
 The approved [conceptual record](https://github.com/nuxt-layers/architecture/blob/de36c73ea30f89d5e925d991cdfc10e8079408be/docs/capabilities/workflow/capability-record.md) governs all other owner functionality. This is a bounded owner-side reconciliation, not the complete contract of unrelated owner operations. Proposed TypeScript signatures specify the directly composed server facet; no new browser routes or private imports. The owner provides the compatible service from its composition; the host selects the provider and verified scoped authority. No caller may substitute a body assertion for trusted request context. Target package: `@nuxt-layers/workflow`.
@@ -42,3 +42,39 @@ interface BookingWorkflowFacet {
 ```
 
 workflow.case.request and workflow.outcome.read, source owner independently qualifies facts and designated Policy authority establishes applicability. Exact operation, scope, digest, subject revision and current requirement/route must match. No unqualified favourable outcome, local approval engine, conclusion from case status, expired/contested proof or held stage. Independently verify required approvals, separation, quorum, authority, expiry and Audit evidence; positive current favourable outcome proves only procedure, not domain action or access. Booking enforces it immediately before effect; source revision changes require requalification. Pending case never confirms a booking. No reverse waiting on Booking's initiating operation.
+
+
+## Message Queue target binding (version 1)
+
+Additive server-only owner facet for the approved [Message Queue design](https://github.com/nuxt-layers/architecture/blob/84976b2ffca079744857db5e713bcba56f2c1639/docs/services/message-queue/services-record.md). Existing Booking-facing signatures remain unchanged. This specifies a target interface, not an implementation or operational acceptance. The owner provides the facet through its composed service; no additional browser route, cross-owner store or synchronous call back into Message Queue.
+```ts
+type TransportScope = { installationId:string; kind:'installation' } |
+  { installationId:string; kind:'tenant'; tenantId:string; ownerGroupId:string }
+type TransportRef = { owner:string; type:string; id:string; scope:TransportScope; revision?:string }
+type TransportContext = { scope:TransportScope; actor:TransportRef; purpose:string;
+  correlationId?:string; deadline:string }
+type TransportBinding = { target:TransportRef; action:string; purpose:string;
+  policyRevision:string; operationId:string; recipient?:TransportScope; intentDigest?:string }
+type TransportQualification<T> = { status:'verified'; binding:TransportBinding; evidence:TransportRef;
+  observedAt:string; validUntil:string; revision:string; value:T } |
+  { status:'refused'|'unknown'|'unavailable'; code:string }
+```
+
+Scope, actor and purpose are verified from trusted server/workload context; requested scope never grants authority. Tenant and group identify actual ownership; installation uses no invented tenant/group. Resource and recipient scopes must be same installation, and tenant data cannot be presented as installation-owned. Recheck current authority, exact immutable binding and source revision before a consequential operation; partial, conflicting, expired or unknown results cannot permit. UTC canonical millisecond instants, bounded IDs/references (maximum 512 characters), purpose/action codes (maximum 96), operation identity stable; deadline is not proof of cancellation. Only positive complete qualification can be projected. No cross-owner transaction or recursive MQ dependency.
+
+```ts
+type TransportProcedureBinding = TransportBinding & {
+  source:TransportRef; requestId:string; targetRevision:string; intentDigest:string;
+  profile:'sha256-v1'; subject:TransportRef; requiredRoutes:readonly TransportRef[];
+  policyRevisions:readonly TransportRef[]; participants:readonly TransportRef[]
+}
+interface TransportWorkflowFacet {
+  getTransportOutcome(c:TransportContext, input:{case:TransportRef; expectedBinding:TransportProcedureBinding}):
+    Promise<TransportQualification<{case:TransportRef; binding:TransportProcedureBinding;
+      disposition:'approved'|'rejected'|'pending'|'contested'|'withdrawn'|'invalid';
+      qualification:'current'|'invalid'|'pending'|'unavailable';
+      stageProofs:readonly TransportRef[]; audit:readonly TransportRef[]; effectiveAt:string}>>
+}
+```
+
+This is a scope-capable projection of getOutcome (workflow.outcome.read), not a new approval engine or vote. The source and designated Policy authority establish exact request, operation, target revision/digest, participants and applicable routes before the case; use existing approval-case admission for required procedure. The read does not create a case, infer non-applicability or accept a client-supplied case status. Only a current approved result covering every mandatory route, with independently validated stage proofs, separation/authority and Audit evidence and unexpired validity, qualifies the matching action. Multiple required routes must each qualify; no substitution of approval for MQ permission. Withdrawal, contest, superseded target or policy, pending stage and expiry block the action. Approval scope may be tenant or genuinely installation-owned according to the approved workflow model.

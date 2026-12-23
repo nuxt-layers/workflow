@@ -109,3 +109,34 @@ Exact case, route revision, scope, action, command UUID, digest, actor, previous
 ## Scheduler procedure and due-work binding (target version 1)
 
 Reuse TransportWorkflowFacet.getTransportOutcome for Scheduler's qualified procedure evidence; the shared TransportContext and TransportProcedureBinding scopes include genuine installation and tenant. The source owner and Policy independently establish applicability and required routes. Map Scheduler action, exact target/source ref/revision, operation key, intent digest, actor, scope and applicable policy revision without loss; current approved disposition, all mandatory route proofs, unexpired validity and independent Audit evidence qualify only that procedure. Pending, contested, invalid, withdrawn, partial or stale refuse; no reverse call into protected operation. Scheduler does not create or execute Workflow human approvals. Workflow's own declared bounded maintenance handlers may register through Scheduler general Contribution, with owner eligibility, explicit cadence and verified scoped caller, immutable checkpoint and fence. No scheduler dependency for native bounded maintenance; no business decision inferred from delivery.
+
+
+## Privacy exact approval outcome binding (target, additive)
+
+This is the scope-capable approval-outcome projection of getOutcome/getTransportOutcome and the existing approval-case contract. Map procedure to the actual case, source to the verified Privacy operation, target/revision/action/operationKey/requestId/digest/profile/requiredRoutes/policyRevisions/participants to the exact immutable source binding. Source and applicable Policy supply required routes independently before admission. Do not infer completion from a case ID, stage receipt, absence of a route, stale policy, or another approval. Only a current approved result with all required stages, valid qualification, matched digest/revision and independent evidence becomes completed:true; otherwise return completed:false for a verified non-complete outcome or refusal/unknown/unavailable. Use the existing scope-capable TransportWorkflowFacet for installation and tenant scope; no second workflow engine, case, vote or HTTP route. Existing approval-case admission remains unchanged.
+
+The following structural types are owned by this provider's public contract and need no reverse dependency on Privacy. Bind the declared facet to Privacy's matching consumer port. No context field is a credential: re-establish and check registered caller/workload, precise purpose, scope, resource, revision and expiry at the provider boundary. Reference revision is source-owned and opaque; UTC time is canonical. A verified result establishes only the observed provider fact (including verified negative states); expired, incomplete or contradictory results cannot support positive downstream use. All proposed exports are target specifications and do not claim implementation, operational acceptance or release. Existing signatures and compatibility versions remain unchanged; no alternate production fallback.
+
+```ts
+export namespace PrivacyBinding {
+  export type Identifier = string
+  export type Instant = string
+  export type Scope = { installationId: Identifier; kind: 'installation' }
+    | { installationId: Identifier; kind: 'tenant'; tenantId: Identifier; ownerGroupId: Identifier }
+  export type SourceRef = { owner: string; type: string; id: Identifier; scope: Scope; revision?: string }
+  export type Authority = { scope: Scope; controller: SourceRef; actor: SourceRef;
+    purpose: string; assurance?: SourceRef; correlationId: Identifier; deadline: Instant;
+    kind: 'person'|'representative'|'guest'|'workload'|'public-intake'; proof?: SourceRef }
+  export type ExternalResult<T> = { status:'verified'; value:T; source:SourceRef;
+    observedAt:Instant; validUntil:Instant; revision:string } |
+    { status:'refused'|'unknown'|'unavailable'; code:string }
+  export type ApprovalBinding = { procedure:SourceRef; source:SourceRef; subject:SourceRef; target:SourceRef; action:string; operationKey:string;
+    requestId:Identifier; targetRevision:string; intentDigest:string; profile:'sha256-v1';
+    requiredRoutes:readonly SourceRef[]; policyRevisions:readonly SourceRef[]; participants:readonly SourceRef[] }
+  export interface PrivacyApprovalPort {
+    status(c:Authority, binding:ApprovalBinding):Promise<ExternalResult<{completed:boolean; outcomeRef:SourceRef}>>
+  }
+}
+```
+
+The composed provider exposes the matching PrivacyBinding interface via its server-only `privacy` facet (or typed binding adapter for direct-source composition). Only authorised registered owner operations are admitted. Provider-specific data and receipts remain provider-owned; mapping must preserve all negative and uncertain outcomes. Independent substitutes assert exact reference/scope/identity, refusal, stale/unknown evidence and idempotency where applicable; production activation requires accepted compatible implementation and evidence.

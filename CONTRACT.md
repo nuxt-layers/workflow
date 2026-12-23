@@ -82,3 +82,26 @@ This is a scope-capable projection of getOutcome (workflow.outcome.read), not a 
 ## Storage procedure qualification
 
 Use the existing TransportWorkflowFacet.getTransportOutcome for tenant or genuine installation scope; no new approval engine. Storage source submits exact operation (publish, dispose, recovery, reconcile or other required authorised action), source resource, expected revision, canonical sha256-v1 consequential intent digest, participant references, required route and policy revisions through established approval admission. On read supply the identical TransportProcedureBinding; only current approved outcome, verified stage proofs and required Audit receipts with unexpired qualification map to Storage procedureRef. Preserve exact operation, source, scope, actor/participant binding and expiry; missing scope, conflicting revision/digest, revoked authority, pending/contested/withdrawn outcome blocks the effect. Storage/source independently verifies before commit; no approval substitutes for IAM permission, hold clearance, quota or eligibility. No synchronous reverse callback. Workflow does not own file bytes, disposal or technical state; Storage records outcome. Existing callers unchanged.
+
+
+## Policy-governance procedure outcome facet (compatibility 1)
+
+Additive owner-side server facet for the independently bound Policy approval-outcome and procedure-requirement-evidence relationships. The following structural types match Policy's root target contract; the names are local to this facet. The suite uses verified server/workload authority, not a body assertion.
+
+~~~ts
+import type { Ref, Scope, ProcedureBinding, ProcedureQualification, ResolvedRequirements,
+  OperationBinding, RevisionReference, Evaluation, EvaluationInput, Result, Qualification } from '@nuxt-layers/policy'
+export type PolicyCaseInput = { binding:ProcedureBinding; caseRef:Ref }
+export type PolicyCaseProof = ProcedureQualification & {caseRef:Ref;
+  covered:ResolvedRequirements; stageProofs:readonly Ref[]; audit:readonly Ref[]; evaluatedAt:string}
+export interface PolicyWorkflowFacet<C> {
+  getPolicyOutcome(c:C,input:PolicyCaseInput):Promise<PolicyCaseProof>
+}
+export interface PolicyRequirementSource<C> {
+  qualifyEvaluation(c:C,input:EvaluationInput & {prior:Evaluation;binding:OperationBinding}):Promise<Result<Qualification>>
+}
+~~~
+
+These are structural compile-time descriptions of the coordinated target, not a Workflow-to-Policy runtime dependency or import cycle. Map getPolicyOutcome to the owner getOutcome operation, requiring workflow.outcome.read. Case admission uses requestApproval and its existing versioned procedure requirement evidence; map commandId to requestId, operation.operationKey to operationKey, operation.operation to source/subject target, operation.subjectRevision (or exact expectedRevision on Policy-owned target) to subject revision, operation.proposalDigest profile/value/version to digest, actor and independently verified participant/route constraints to existing source binding. Resolve case participant references from the source-owned bound proposal and approved route, never invent empty participation to qualify. Previous RevisionReference entries and ResolvedRequirements (requirement parameters, exact definition and route revision) are preserved and verified against independently current Policy evaluation. Scope selectors map to actual IAM installation or tenant/personal group ownership, never an invented tenant. The Policy source owner supplies the current representation/qualification through the read-only source port; Workflow does not call a Policy mutation, evaluate an unrelated definition, wait on its own case, or infer approval from case state.
+
+Exact case, route revision, scope, action, command UUID, digest, actor, previous revisions and applied requirement parameters must match. Every approved case proves current required constraints and stage proofs; only positive current qualification plus complete matching stage/audit evidence can return approved. Each distinct route must be satisfied by a separate case where required; Policy combines coverage only after individually current proofs of every applicable requirement. Return covered requirements for that case; no favourable proof for missing route, absent evidence, mismatch, expired, revoked or contested proof. Invalid/refusal/pending/unavailable are distinct and have no usable affirmative completion. Effective validity is the earliest applicable proof deadline. Policy checks authority, required route coverage, local revision and time again at commit. Workflow completes procedure only and never commits Policy's mutation. Substitutes cover changed policy/revision/digest, multi-route gaps, stale, pending and failed qualification.

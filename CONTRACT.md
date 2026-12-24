@@ -148,3 +148,33 @@ Provider: `UUIDGenerator` contract version 1 (`1.0.0-target`), root package `@nu
 Use the synchronous `generate-uuid` operation, `generateUuid(version)` with the owner's selected supported version (4 or 7); where no limiting version is specified, the provider default is 7. Accept only `result.ok === true` with the selected or default supported version, RFC variant 2, canonical lowercase `result.value.text` and matching 16-octet bytes; project the text to any existing owner-local ID-only binding. Do not change existing owner-local signatures or pass business context into the UUID library. No new host business service or provider API is implied.
 
 Refuse the affected new allocation or admission using the owner's existing failure result; do not fabricate an identifier or silently fall back. Map `ok: false` or invalid provider output safely at the owner boundary without disclosing raw identifiers or provider exceptions. The record owner enforces scope and atomic uniqueness; retry a confirmed collision only within its bounded policy, never overwrite, and preserve an already allocated identifier on command replay or import. UUID validity does not grant access, prove existence, or establish trusted time. Test-only substitutes reproduce both successful and failed typed results; operational use requires independently accepted compatible revisions.
+
+
+## Subscription consumption facet v1 — procedure requirement and approval outcome
+
+The approved Workflow conceptual design governs this projection. The existing Booking and other facets are preserved. The owner maps the same requestApproval and getOutcome operations to Subscription's scoped composing service, not an alternative workflow or new HTTP API. The source establishes binding and qualified requirement; Workflow independently validates source authority, applicability, digest, routes, participant eligibility, quorum, separation, assurance, deadlines and evidence. Permissions workflow.case.request and workflow.outcome.read. The projection supports installation scope only when independently authorised for the exact installation resource; tenant/group/personal scope is never inferred or promoted. No action is approved on pending, stale, contradictory or missing proof. Source owns the final action and rechecks evidence immediately before effect; no reverse blocking dependency. Invoke the originally identified case for uncertain results and preserve idempotency. Times and revisions are qualified; no positive evidence from unverifiable facts. A committed result is case custody, not favourable approval. Same scope, authority, operation key and canonical binding reconcile; conflicting reuse is refused. No private data leakage or unapproved execution.
+
+```ts
+export namespace SubscriptionWorkflowFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface SourceBinding {source:Ref;operationKey:string;requestId:string;subject:Ref;digest:string;profile:string;participants:readonly Ref[]}
+export interface RequirementEvidence {binding:SourceBinding;issuer:Ref;policyRevisions:readonly Ref[];requiredRoutes:readonly Ref[];applicability:'required'|'not-required'|'denied'|'unknown'|'conflicting';evaluatedAt:Instant;validUntil:Instant;proof:Ref}
+export interface ProcedureOutcome {case:Ref;binding:SourceBinding;disposition:string;qualification:'current'|'invalid'|'pending'|'unavailable';stageProofs:readonly Ref[];policy:readonly Ref[];audit:readonly Ref[];effectiveAt?:Instant;validUntil?:Instant}
+export interface Service {
+ requestApproval(ctx:Context,input:{binding:SourceBinding;requirement:RequirementEvidence;command:{operationKey:string;expectedRevision?:string;evidence:readonly Ref[]}}):Promise<CommandResult<Ref>>
+ getOutcome(ctx:Context,input:{case:Ref;expectedBinding:SourceBinding}):Promise<Result<ProcedureOutcome>>
+}
+}
+```
+
+Conformance: scope and grant denial, changed operation digest, stale/expired route, pending case, invalid proof, exact duplicate and conflicting request inputs, unavailable Workflow, and independent read-back. Target documentation only.

@@ -720,6 +720,10 @@ Other published consumers declare their own receiving ports. They map as follows
 | Configuration `ConfigurationWorkflowPort` | `open` → `requestApproval`; `status` → `getOutcome`; `decide` → `vote` on the caller's seat from `getCase`; `cancel` → `withdrawCase` | Needs a route chosen by the source binding |
 | Legal Compliance `procedures`, Notifications `ProcedurePort`, Reporting `verifyCompletion` | `getOutcome` | Verification only; `not-required` comes from Policy, never Workflow |
 | Localisation `Procedures`, Publisher `approval` | `requestApproval`, `getOutcome`, `observeSource` | Their inputs lack route or requirement references; reconcile with the owner |
+| Booking `BookingBindings.workflow.qualify` | An obligation qualification, carrying no case or expected binding; Booking also consumes `BookingWorkflowFacet` | Reconcile with Booking; `getOutcome` is the only source of a favourable answer |
+| Reporting `procedureFor` | Whether a procedure is required is Policy's decision, not Workflow's | Reconcile with Reporting; only `verifyCompletion` maps here |
+
+Two provider interfaces Workflow consumes are not yet published: Verification `qualified-finding` and Integrations `callback-intake`. The `findings` and `externalEvidence` ports above are Workflow's side; until the providers publish, their conceptual designs govern and the dependent modes refuse.
 
 ### Common boundary
 

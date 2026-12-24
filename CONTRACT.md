@@ -738,6 +738,7 @@ Other published consumers declare their own receiving ports. They map as follows
 
 | Consumer port | Mapping | Position |
 |---|---|---|
+| Metadata `ProcedurePort` | `open` → `requestApproval` as the registered source; `outcome` → `getOutcome`; `verifyRequirement` through Metadata's source binding | Satisfiable; the route comes from the Policy requirement |
 | Invoice `ProcedureEvidence` | `procedure` is the case, `decision` its outcome proof; verified with `getOutcome` | Satisfiable through a source binding |
 | Authorisation, Identity, Configuration completion evidence | `getOutcome`: command, digest, scope, revisions, participants from `votes`, expiry | Satisfiable through a source binding |
 | Configuration `ConfigurationWorkflowPort` | `open` → `requestApproval`; `status` → `getOutcome`; `decide` → `vote` on the caller's seat from `getCase`; `cancel` → `withdrawCase` | Needs a route chosen by the source binding |

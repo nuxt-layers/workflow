@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "artefact": "workflow",
+  "requirements": [
+    {
+      "id": "owner-postgresql",
+      "kind": "postgresql",
+      "port": "database.pool",
+      "contract": "CONTRACT.md",
+      "compatibility": "Application PostgreSQL 18; owner-scoped workflow schema with separate migration, runtime and diagnostic grants; transactions, row locking, tenant isolation, durable checkpoints and outbox, point-in-time restore and reconciliation.",
+      "optional": false,
+      "failureBehavior": "Refuse storage-dependent operations and readiness; keep committed outcomes and reconcile uncertain commands on recovery."
+    },
+    {
+      "id": "utc-assurance",
+      "kind": "utc-assurance",
+      "port": "clock",
+      "contract": "CONTRACT.md",
+      "compatibility": "Qualified installation-specific read-only UTC assurance from the Infrastructure catalogue, combined with Clock current time, with current source, assured quality and expiry.",
+      "optional": false,
+      "failureBehavior": "Refuse time-dependent commands, due work and disposition; nothing is decided or expired on local time."
+    }
+  ]
+}

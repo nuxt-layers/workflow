@@ -1,0 +1,317 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/workflow",
+  "version": "0.0.0",
+  "classification": "platform",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Workflow",
+      "contractVersion": "1",
+      "interfaces": [
+        "approval-route",
+        "approval-case",
+        "approver-assignment",
+        "approval-decision",
+        "approval-outcome",
+        "approval-history",
+        "workflow-http",
+        "workflow-errors",
+        "workflow-events",
+        "workflow-settings",
+        "workflow-jobs",
+        "workflow-reports",
+        "workflow-portability",
+        "workflow-presentation",
+        "help-resources",
+        "internationalisation-resources",
+        "workflow-operations",
+        "workflow-disposition",
+        "workflow-discovery",
+        "procedure-requirement-evidence"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Identity",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "standing-query",
+        "directory-query"
+      ],
+      "purpose": "Current principal standing and scoped approver selectors."
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion"
+      ],
+      "purpose": "Trusted current person or service caller and assurance."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^5",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Live resource authority and approver eligibility."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "temporal-arithmetic",
+        "temporal-validation",
+        "time-zone-interpretation"
+      ],
+      "purpose": "Qualified time, deadlines, waits and local time interpretation."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "effective-settings"
+      ],
+      "purpose": "Current effective limits and modes."
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "content-digests",
+        "authenticated-encryption",
+        "cryptographic-profiles"
+      ],
+      "purpose": "Source and command binding and protected cursors."
+    },
+    {
+      "capability": "UUIDGenerator",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Stable owned identifiers."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe projection of the Workflow error catalogue."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Independent custody of accountable decisions."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ],
+      "purpose": "Current disclosure, retention and disposition."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "qualified-constraint"
+      ],
+      "purpose": "Where a legal constraint or hold applies; the operation blocks if it cannot be established."
+    },
+    {
+      "capability": "Verification",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "qualified-finding"
+      ],
+      "purpose": "Where specialist evidence is required; qualification blocks without it."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "schedule-registration",
+        "occurrence-dispatch"
+      ],
+      "purpose": "Optional scheduled due work; native checkpoints otherwise."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Optional event distribution from the durable outbox."
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "notice-intake"
+      ],
+      "purpose": "Optional invitations and reminders."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Optional redacted diagnostics."
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "provider-operation"
+      ],
+      "purpose": "Optional external evidence operations."
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "callback-intake"
+      ],
+      "purpose": "Optional external evidence callbacks."
+    },
+    {
+      "capability": "ThemeManager",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Required only with the optional workspace."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Required only with the optional workspace."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./client",
+    "./nuxt",
+    "./testing",
+    "./i18n/en-GB.json"
+  ],
+  "ports": [
+    {
+      "port": "database.pool",
+      "optional": false,
+      "purpose": "Workflow-owned PostgreSQL schema through the runtime role."
+    },
+    {
+      "port": "iam",
+      "optional": false,
+      "purpose": "Caller, access decision, eligibility, standing and approver selectors."
+    },
+    {
+      "port": "clock",
+      "optional": false,
+      "purpose": "Qualified current time."
+    },
+    {
+      "port": "configuration",
+      "optional": false,
+      "purpose": "Effective settings."
+    },
+    {
+      "port": "cryptography",
+      "optional": false,
+      "purpose": "Digest and encryption bindings."
+    },
+    {
+      "port": "audit",
+      "optional": false,
+      "purpose": "Evidence intake and reconciliation."
+    },
+    {
+      "port": "privacy",
+      "optional": false,
+      "purpose": "Disclosure and retention instructions."
+    },
+    {
+      "port": "sources",
+      "optional": false,
+      "purpose": "Procedure requirement evidence for each governed source; may be an empty list."
+    },
+    {
+      "port": "legal",
+      "optional": true,
+      "purpose": "Qualified legal constraints."
+    },
+    {
+      "port": "findings",
+      "optional": true,
+      "purpose": "Qualified specialist findings."
+    },
+    {
+      "port": "scheduler",
+      "optional": true,
+      "purpose": "Task registration."
+    },
+    {
+      "port": "messageQueue",
+      "optional": true,
+      "purpose": "Outbox handoff."
+    },
+    {
+      "port": "notifications",
+      "optional": true,
+      "purpose": "Notice intake."
+    },
+    {
+      "port": "logging",
+      "optional": true,
+      "purpose": "Diagnostic intake."
+    },
+    {
+      "port": "externalEvidence",
+      "optional": true,
+      "purpose": "External evidence through Integrations."
+    }
+  ],
+  "integration": {
+    "composition": "createWorkflow",
+    "nuxt": "@nuxt-layers/workflow/nuxt",
+    "testing": "@nuxt-layers/workflow/testing"
+  }
+}

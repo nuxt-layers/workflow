@@ -941,3 +941,39 @@ export namespace ContentSecurityProcedureV1 {
 ~~~
 
 Policy and the source establish current applicable requiredRoutes and policyRevisions before using existing case admission; the source retains exact request/operation identity and expected revision plus canonical SHA-256 intent commitment. This is read-only qualification through workflow.outcome.read. Project the actual source-bound Workflow case against every field; only current approved with matching qualified all mandatory routes, verified participant separation, stage proofs and required Audit receipt plus current validity meets the requirement. Missing/stale/contradictory or pending proof refuses; no implicit non-applicability from missing case, no grant or domain commitment. Do not synchronously call back into Content Security.
+
+
+## Process source cooperation facet (target compatibility 1)
+
+These are additive, server-only, compatibility-1 target projections of this owner's existing public service, not a replacement contract, new runtime dependency on Process, new HTTP route, new permission, alternative owner, or claim of implementation. The source's context and reference types are structural projections; a recipient validates them, does not trust request values or widen scope. The source event identifies the registered workload and current actor/authority independently; authenticate the invoking workload, re-establish current authority, deadline and purpose, validate the exact source, subject, scope, revision and allowed operation using owner-public bindings. Source Scope remains the actual source scope; provider-owned references use their actual context and a separately qualified association to the source; do not fabricate a tenant/group, elevate personal use to installation, or assume scope from identity, a UUID, role, membership or reference. Tenant-wide uses the exact independently verified tenant and authority anchor only; personal uses the permanent group and its actual tenant or null. An optional mode unsupported in the actual scope refuses; mandatory unavailable operations fail closed. Scope, revision, observedAt, validUntil and provenance on verified query results reflect independently qualified current facts; partial, stale, denied or unrepresentable facts do not become confirmed. Safe codes only; no sensitive data or protected existence in refusal. Command UUID is stable, exact input and source fingerprint; same identity and content reconciles original result, conflicting identity refuses, unknown is reconciled before any repeat. Provider implementation owns this projection and native mapping; host only supplies composed owner projection, never access, retry, data or business mappings.
+
+The following projection is supplied by the owner through its composed service, retaining the native target's operations and behaviour.
+
+```ts
+export type ProcessSourceScope =
+  | { installationId: string; kind: 'installation' }
+  | { installationId: string; kind: 'tenant'; tenantId: string }
+  | { installationId: string; kind: 'group'; tenantId: string; groupId: string }
+  | { installationId: string; kind: 'personal'; tenantId: string | null; groupId: string }
+export type ProcessSourceRef = { owner: string; type: string; id: string; scope: ProcessSourceScope; revision?: string }
+export type ProcessBindingCall<E> = { event: E; scope: ProcessSourceScope; purpose: string; correlationId: string; deadline: string; signal?: AbortSignal }
+export type ProcessQualification<T> =
+  | { status: 'verified'; value: T; scope: ProcessSourceScope; source: ProcessSourceRef; revision: string; observedAt: string; validUntil: string }
+  | { status: 'refused' | 'unavailable' | 'unknown'; code: string }
+export type ProcessBindingCommand = { commandId: string; expectedRevision?: string; source: ProcessSourceRef }
+export type ProcessBindingReceipt<T> =
+  | { status: 'committed'; value: T; receipt: ProcessSourceRef; revision: string }
+  | { status: 'pending' | 'unknown'; reconciliation: ProcessSourceRef; code: string }
+  | { status: 'refused'; code: string }
+export type ProcessApprovalBinding = { requestKey: string; target: ProcessSourceRef; stageRun?: ProcessSourceRef; operationKey: string; digest: string; route: ProcessSourceRef;
+  evaluation?: ProcessSourceRef; requirements: readonly ProcessSourceRef[]; participants: readonly ProcessSourceRef[] }
+export type ProcessApprovalOutcome = { case: ProcessSourceRef; binding: ProcessApprovalBinding; disposition: 'approved'|'rejected'|'cancelled'|'pending'|'unknown'; qualification: 'current'|'contested'|'expired'|'unknown'; evidence: readonly ProcessSourceRef[] }
+export interface ProcessWorkflowFacet<E> {
+  validateRoute(c: ProcessBindingCall<E>, route: ProcessSourceRef): Promise<ProcessQualification<{ route: ProcessSourceRef; eligible: boolean }>>
+  requestProcessApproval(c: ProcessBindingCall<E>, i: ProcessBindingCommand & { binding: ProcessApprovalBinding }): Promise<ProcessBindingReceipt<ProcessSourceRef>>
+  readProcessApproval(c: ProcessBindingCall<E>, i: { case: ProcessSourceRef; expected: ProcessApprovalBinding }): Promise<ProcessQualification<ProcessApprovalOutcome>>
+  withdrawProcessApproval(c: ProcessBindingCall<E>, i: ProcessBindingCommand & { case: ProcessSourceRef; reasonCode: string }): Promise<ProcessBindingReceipt<ProcessSourceRef>>
+}
+```
+
+Map to requestApproval/getOutcome/withdrawCase and SourceBindingRegistration.verifyRequirement. Provider registration is in the actual installation/tenant realm; preserve group restrictions and actual immutable source reference; a personal scope is supported only if Workflow route, approval participants and independently checked owner authority can be represented without widening; otherwise validation refuses. Workflow's own scope is distinct from Process scope. Definition-required approvals use exact route and bound current digest; governed operations carry exact Policy evaluation and every mandatory requirement, selectors, quorum, exclusions and validity checked by native Workflow source-bound case. Process supplies read-only requirement evidence independently without calling Workflow again; use the existing complete SourceBindingRegistration.verifyRequirement signature (no parallel case engine). A case ID is not approval; qualified approved current result binds exact source/operation/stage/digest, required routes and evidence; change invalidates; pending/contested/expired/unknown holds. Withdrawal uses unfinished case only. Allow two independently qualified scope contexts only with verified source association and grant, never grant by matching IDs.

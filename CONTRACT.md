@@ -57,6 +57,12 @@ await workflow.start()
 
 `createWorkflow` validates every supplied binding and throws `WorkflowCompositionError { port: string }` for a missing or malformed required one. It opens no connection until `start`. Migrations run only through `workflow.migrate()` with a separately supplied migration pool; `start` refuses an unexpected schema version. Bootstrap never depends on an existing case, creates no default administrator and does not reopen after restart.
 
+### Compatibility and change
+
+Compatibility identifier 1 covers the exports, types, HTTP paths, codes, events, settings, permissions, route export schema and facets here. Within it, changes are additive: new optional fields, operations or event types. Consumers ignore unknown response and event fields; inputs still reject unknown fields. Removing or narrowing anything, or changing its meaning, needs a new identifier, an announced deprecation with the old form kept until consumers have moved, and coordination with each facet consumer. Upgrades keep identifiers, history and evidence, use additive migrations, drain incompatible workers and keep a recovery path.
+
+The only durable stores are the `workflow` schema and short-lived protected export files, all server-side. The workspace sets no cookie and keeps no case data in browser storage. The implementation records these in its storage register.
+
 ## Settings
 
 Declared through Configuration by `workflowSettingDeclarations` (owner `workflow`, version 1, visibility `server`, sensitivity `organisational`). Keys are `workflow.` followed by the name below. Values are integers unless stated. Installation sets ceilings and defaults at platform scope; a tenant may only narrow; no account override.
@@ -162,7 +168,7 @@ export type ExternalEvidenceQuery = { scope: Scope; connection: Ref; evidence: R
 export type ExternalEvidence = { evidence: Ref; source: Ref; receivedAt: Instant }
 export type CryptoDigest = { profile: 'sha256-v1'; version: 1; value: string }   // lower-case hex
 export type Diagnostic = { code: WorkflowDiagnosticCode; severity: 'info' | 'warning' | 'error' | 'critical'
-  operation: string; occurredAt: Instant; correlationId?: Id; scope?: Scope; durationMs?: number; outcome: string }
+  operation: string; sourceVersion: string; occurredAt: Instant; correlationId?: Id; scope?: Scope; durationMs?: number; outcome: string }
 export type WorkflowTask = { name: 'workflow-maintenance' | 'workflow-relay'; every: number; run(signal?: AbortSignal): Promise<void> }
 ```
 
@@ -185,9 +191,11 @@ export interface SourceBindingRegistration {
 }
 export type RequirementVerification =
   | { status: 'confirmed'; requirements: readonly ProcedureRequirement[]; policyRevisions: readonly Ref[]
-      transition: 'unchanged' | 'replace' | 'withdrawn' | 'unknown'; issuer: Ref; proof: Ref; validUntil: Instant }
-  | { status: 'not-required'; issuer: Ref; proof: Ref; validUntil: Instant }
+      transition: 'unchanged' | 'replace' | 'withdrawn' | 'unknown'; supersededBy?: Ref } & EvidenceProvenance
+  | { status: 'not-required' } & EvidenceProvenance
   | { status: 'denied' | 'invalid' | 'conflicting' | 'unavailable'; code: string }
+export type EvidenceProvenance = { issuer: Ref; proof: Ref; scope: Scope; integrity: CryptoDigest
+  evaluatedAt: Instant; validUntil: Instant }
 export type ProcedureRequirement = {
   requirementId: Id; revision: string; route: RouteRef; mandatoryStages: readonly Key[]
   selectors?: Readonly<Record<Key, readonly Selector[]>>   // each stage's selectors must be within these
@@ -234,7 +242,7 @@ export type Instant = string             // canonical UTC, millisecond precision
 export type Revision = number            // positive safe integer
 export type Scope =
   | { installationId: Id; kind: 'installation' }
-  | { installationId: Id; kind: 'tenant'; tenantId: Id; ownerGroupId: Id }
+  | { installationId: Id; kind: 'tenant'; tenantId: Id; ownerGroupId?: Id }   // present only where a group really owns
 export type Restriction = { kind: 'group' | 'organisation' | 'personal'; groupId: Id }  // narrows, never widens
 export type Ref = { owner: Id; type: Id; id: Id; scope: Scope; revision?: string }      // grants no access
 export type RouteRef = { routeId: Id; version: Revision }
@@ -313,6 +321,9 @@ Validation rules, all enforced by `validateRoute` and again at activation:
 - Independent matching branches run in parallel. An `exclusiveGroup` must match exactly one condition or its single `otherwise` stage; zero or several without it block the case.
 - A join waits for every selected predecessor. Unselected stages are skipped.
 - A supplied requirement's mandatory stages lie on every selected path and satisfy its constraints.
+- The route name is unique within its owning context.
+
+Stages are evaluated once each, in topological order. A `private` route is visible to its managers and the sources that use it; a `shared` route may be copied within the authorised scope, which needs both disclosure of the original and creation authority in the target. Copying never moves cases or authority.
 
 `draft → validated → active → superseded | retired`. Editing creates a draft version. At most one active version per route and scope. Activation is revision-conditioned and, where governed, requires completion evidence against the previous effective route and policy, never the draft itself. Cases pin their version; retirement stops new admission only. Only unreferenced drafts can be deleted; referenced versions are immutable. A condition selects stages; it never grants authority or replaces a required vote.
 
@@ -426,6 +437,7 @@ export interface WorkflowRuntime<E = unknown> {
   service: WorkflowService<E>
   booking: BookingWorkflowFacet; transport: TransportWorkflowFacet; policy: PolicyWorkflowFacet<Context>
   privacy: PrivacyBinding.PrivacyApprovalPort; subscription: SubscriptionWorkflowFacetV1.Service
+  contentSecurity: ContentSecurityProcedureV1.Service
   http?: (request: Request, event: E) => Promise<Response>
   tasks: readonly WorkflowTask[]
   workers: WorkflowWorkers
@@ -445,9 +457,9 @@ export interface WorkflowWorkers {   // registered service callers only; no HTTP
 
 ### Behaviour
 
-**Admission.** Requires trusted scope, request identity, route version and subject revision. A `governed` admission comes only from the registered source workload, over server calls; a browser caller can create only a `review`. Workflow verifies the requirement through the source binding before accepting; a confirmed `not-required` result is rejected (`workflow.invalid-input`, token `procedure-not-required`). One case fulfils one route: the requirements named must all resolve to `route`, and a source needing distinct routes submits one request per route, each with its own `requestId`. At most one live case per source, `requestId`, `operationKey` and scope; a changed subject revision needs a new request or a successor. An identical replay returns the original receipt; different content is `workflow.duplicate-conflict`. Impossible eligibility or quorum is rejected. Acceptance is a receipt, not approval.
+**Admission.** Requires trusted scope, request identity, route version and subject revision. A `governed` admission comes only from the registered source workload, over server calls; a browser caller can create only a `review`. Workflow verifies the requirement through the source binding before accepting; a confirmed `not-required` result is rejected (`workflow.invalid-input`, token `procedure-not-required`). One case fulfils one route: the requirements named must all resolve to `route`, and a source needing distinct routes submits one request per route, each with its own `requestId`. At most one live case per source, `requestId`, `operationKey` and scope; a changed subject revision needs a new request or a successor. An identical replay returns the original receipt; different content is `workflow.duplicate-conflict`. Impossible eligibility or quorum is rejected. Where a governed condition applies to requesting a review itself, its completion evidence is obtained independently before acceptance; a case never approves its own admission. A contested request has at most one active successor. Acceptance is a receipt, not approval.
 
-**Seats.** Candidates are resolved when a stage opens, after exclusions, and the selector and decision provenance recorded. If candidates are within `minSeats`–`maxSeats`, all are seated. Above the maximum the case is `blocked` with `seat-selection-required` until `selectSeats`. Below the minimum the stage blocks and escalates. One assignment per principal per stage; one vote per human per stage, whatever their roles. A replacement fills the vacated seat, adds no vote and never lowers the threshold.
+**Seats.** Candidates are resolved when a stage opens, after exclusions, and the selector and decision provenance recorded. If candidates are within `minSeats`–`maxSeats`, all are seated. Above the maximum the case is `blocked` with `seat-selection-required` until `selectSeats`. Below the minimum the stage blocks and escalates. One assignment per principal per stage; one vote per human per stage, whatever their roles. A replacement fills the vacated seat, adds no vote and never lowers the threshold; reassignment and escalation draw only from the stage's selectors or `alternateSelectors`. Escalation happens at each configured checkpoint and for unfilled seats, conflicts and approaching deadlines; a notice never changes an outcome.
 
 **Voting.** `vote` on an offered assignment accepts and decides atomically. The voter must be a person, currently eligible, in scope, at the stage's assurance, and not excluded. `high` is AAL2; `critical` is phishing-resistant AAL2 within 900 seconds; a stronger governing requirement prevails. A vote is immutable. `reject` and `abstain` need a reason. Service identities never vote, and no operator votes for another person.
 
@@ -470,17 +482,23 @@ export interface WorkflowWorkers {   // registered service callers only; no HTTP
 | any open state | `expired`, `withdrawn`, `cancelled` | Deadline; requester or source; authorised operator |
 | any terminal state | `contested` | `contestCase`; reconsideration needs a successor |
 
-`approved`, `rejected`, `expired`, `withdrawn`, `cancelled` and `contested` accept no votes. A terminal disposition is never rewritten; contest and correction are appended. Escalation is an attribute, not a state or a favourable result. Withdrawal and cancellation do not reverse a committed source action. A decision-changing correction is a contest.
+`approved`, `rejected`, `expired`, `withdrawn`, `cancelled` and `contested` accept no votes. A rejected stage rejects the case and a missed stage or case deadline expires it. A terminal disposition is never rewritten; contest and correction are appended. Escalation is an attribute, not a state or a favourable result. Withdrawal and cancellation do not reverse a committed source action. A decision-changing correction is a contest.
 
-**Closure and qualification.** Favourable closure needs every selected stage satisfied, waits elapsed, current source and requirement evidence, current legal constraints, accepted Audit custody and no unresolved contest or revocation. `getOutcome` rechecks these live and reports the historical `disposition` separately from current `qualification`. `valid` is the only usable favourable value, and only with disposition `approved`. A changed subject, policy, revocation or constraint makes it `invalid` or `pending`; a different required route means a fresh case and fresh votes. The source rechecks authority, policy, revision and digest immediately before its own single commit and owns replay protection.
+**Closure and qualification.** Favourable closure needs every selected stage satisfied, waits elapsed, current source and requirement evidence, current legal constraints, accepted Audit custody and no unresolved contest or revocation. `getOutcome` rechecks these live and reports the historical `disposition` separately from current `qualification`. `valid` is the only usable favourable value, and only with disposition `approved`. A changed subject, policy, revocation or constraint makes it `invalid` or `pending`; a different required route means a fresh case and fresh votes. The source rechecks authority, policy, revision and digest immediately before its own single commit and owns replay protection. A source report that the action was executed or abandoned is recorded as an observation and changes no decision. Workflow never migrates votes between route versions or cases.
 
-**Commands, concurrency and recovery.** State, revision check, receipt, due checkpoint, evidence intent and outbox commit in one local transaction; no transaction spans a remote call. Every mutation of an existing record needs `expectedRevision` (`workflow.stale-revision`). The same `commandId`, actor, scope and input returns the original receipt after disclosure is rechecked; other input conflicts. Votes, closure and deadlines are serialised per case. An `uncertain` receipt is reconciled with `getReceipt` using the same identity; `not-found` is not proof of rollback. Transient dependencies are retried with capped exponential backoff and jitter; exhausted work stays visible. `stop` refuses new commands, finishes or fences claims and leaves unfinished work recoverable. Restart reconciles uncertain receipts and overdue checkpoints before readiness. Without Scheduler, maintenance runs at start and every `maintenance-interval-seconds`; with it, due handlers are idempotent and late triggers re-evaluate current state. Restore never revives stale qualification or erased data.
+**Commands, concurrency and recovery.** State, revision check, receipt, due checkpoint, evidence intent and outbox commit in one local transaction; no transaction spans a remote call. Every mutation of an existing record needs `expectedRevision` (`workflow.stale-revision`). The same `commandId`, actor, scope and input returns the original receipt after disclosure is rechecked; other input conflicts. Votes, closure and deadlines are serialised per case. There is no bulk vote, activation or cancellation; a batch is separate commands with separate receipts. Cursors are opaque, authenticated and bound to caller, scope, filter and expiry. An `uncertain` receipt is reconciled with `getReceipt` using the same identity; `not-found` is not proof of rollback. Transient dependencies are retried with capped exponential backoff and jitter; exhausted work stays visible. `stop` refuses new commands, finishes or fences claims and leaves unfinished work recoverable. Restart reconciles uncertain receipts and overdue checkpoints before readiness. Without Scheduler, maintenance runs at start and every `maintenance-interval-seconds`; with it, due handlers are idempotent and late triggers re-evaluate current state. Restore never revives stale qualification or erased data.
 
 **Degraded operation.** A required provider failure refuses the affected commands and labels affected queries unavailable; accepted cases are kept and may be `blocked`. There is no in-memory or cached fallback for decisions, eligibility, qualification or status. Optional delivery failures expose lag and stop nothing else.
 
 **Exports.** JSON keeps authorised history and provenance. CSV is case summaries only, states its omissions and neutralises spreadsheet formulae. Jobs are checkpointed and chunked; disclosure is rechecked for every page and download. Imports validate the schema, reject unknown fields and versions, need explicit selector mapping and create a draft only. Nothing imports live cases, votes or authority.
 
 **Retention.** Current Privacy and Legal Compliance instructions govern. Referenced route versions and evidence outlive dependent obligations; a hold or unknown applicability blocks deletion. Erasure or de-identification removes derived projections, notifies consumers through events and leaves only a lawful non-identifying tombstone.
+
+**Reporting and discovery.** Measures and lists are read from current owner state, with explicit period boundaries and denominators; unknown outcomes are counted separately and small or identifying groups suppressed. Reporting and Search build only from authorised queries and events, recheck disclosure with Workflow before showing a result, and remove revoked or erased items. A derived copy never qualifies an outcome. Workflow keeps no shared index or cache.
+
+**External and signature evidence.** An external review system may supply evidence references through Integrations. A provider acknowledgement or callback never casts or replaces a person's vote. Ordinary votes are not qualified electronic signatures; where a signature is required and cannot be verified, qualification blocks.
+
+**Readiness and operation.** Readiness checks schema version, connection isolation, effective settings, required providers, qualified time and outstanding recovery. Operators can see case and stage counts, oldest due and relay age, blocked and unknown work, retries, latency, pending evidence, throttling and the recovery watermark; they can reconcile, retry the same claim, fence and drain, and cannot force an approval.
 
 **Capacity targets.** With 100 tenants, 100000 historical and 10000 active cases, 100 concurrent callers and 20 commands a second for 15 minutes: p95 lists and detail at most 500 ms, local command receipt at most 1 s, due work within 60 s, no tenant starvation, duplicate vote or dropped accepted command. Recovery targets are RPO 15 minutes and RTO 60 minutes where the infrastructure supports them.
 
@@ -614,6 +632,10 @@ Diagnostics carry no personal details, secrets or provider errors and are never 
 
 Every protected operation, worker, count, history and export independently uses trusted standing, authentication and a current access decision. View never implies export. Cross-tenant work checks each scope separately. Revocation applies at once.
 
+### Security and privacy
+
+Browser, source claims, external providers, transport, database, operators and derived views are all untrusted boundaries. Validate bounded structured input, escape content, fetch no caller-supplied URL and execute no condition as code. Apply CSRF and session protection, rate limits and per-scope quotas, encryption in transit and at rest under approved profiles, and separate owner credentials; meet ASVS 5 level 2 and applicable level 3 controls. Case data is restricted and reasons and evidence references confidential. Collect references, not documents, profile details or secrets. Errors, timing, counts and exports never reveal that a protected record exists. Personal cases stay within an authorised tenant or installation context; there is no anonymous or public case.
+
 ## Screens
 
 Optional; enabled by `presentation` and `workflow.workspace-enabled`, with Theme Manager and UI.
@@ -637,7 +659,7 @@ export type PresentationOptions = { basePath?: string; pages?: Partial<Record<Wo
 | `route-design` | `/workflow/routes/:id/design` | Form and textual graph editing, validate, preview, activate, retire, delete draft |
 | `operations` | `/workflow/operations` | Health, blocked and uncertain work, lag, reconcile, control, reassign, disposition |
 
-Every screen shows loading, empty, stale, unavailable, denied, validation, pending, uncertain and success states, never an optimistic approval. After a mutation it refreshes permitted actions; on timeout it reconciles by `commandId`; on conflict it keeps non-sensitive input. It meets WCAG 2.2 AA: keyboard and touch operation, no drag-only action, labelled fields, error summary, focus restoration, live status, non-colour cues, responsive light and dark, right-to-left and expansion.
+Every screen shows loading, empty, stale, unavailable, denied, validation, pending, uncertain and success states, never an optimistic approval. After a mutation it refreshes permitted actions; on timeout it reconciles by `commandId`; on conflict it keeps non-sensitive input; on a change of scope or session it clears sensitive view state. It meets WCAG 2.2 AA: keyboard and touch operation, no drag-only action, labelled fields, error summary, focus restoration, live status, non-colour cues, responsive light and dark, right-to-left and expansion.
 
 Messages are namespace `workflow`, complete in en-GB, with validated deterministic fallback: `workflow.screen.<page>.<kind>.<id>`, `workflow.case.state.<state>`, `workflow.stage.state.<state>`, `workflow.assignment.state.<state>`, `workflow.vote.<value>`, `workflow.qualification.<value>`, `workflow.action.<operation>`, `workflow.permission.<suffix>`, `workflow.event.<suffix>`, `workflow.help.<topic>` and the error codes. Parameters are bounded tokens, safe integers and booleans; no reason or evidence text. User-authored text is never translated.
 
@@ -695,6 +717,7 @@ These server-only facets are already consumed by other contracts. Their signatur
 | `PolicyWorkflowFacet` | `policy` | Policy | `getOutcome`; admission through `requestApproval` |
 | `PrivacyBinding.PrivacyApprovalPort` | `privacy` | Privacy | `getOutcome` |
 | `SubscriptionWorkflowFacetV1.Service` | `subscription` | Subscription | `requestApproval`, `getOutcome` |
+| `ContentSecurityProcedureV1.Service` | `contentSecurity` | Content Security | `getOutcome`; admission through `requestApproval` |
 
 Common mapping:
 
@@ -706,10 +729,10 @@ Common mapping:
 | Facet `RequirementEvidence` | `proof` is `evaluation`; `requiredRoutes` supplies `requirements` and must name exactly the one route of this case. Applicability is confirmed through the source binding, never taken from the facet |
 | Facet `case` | A `Ref` with owner `workflow`, type `case` |
 | Qualification `valid` | `current` |
-| Disposition `expired`, `cancelled` | `invalid` in `TransportWorkflowFacet`, with qualification `invalid` |
+| Disposition `expired`, `cancelled` | `invalid` in `TransportWorkflowFacet` and `ContentSecurityProcedureV1`, with qualification `invalid` |
 | Open case | Disposition `pending`, qualification `pending`; `effectiveAt` in the transport projection is then the admission instant |
 
-A `verified` query result means the fact was observed, including a negative one; only disposition `approved` with current qualification supports the protected action. A facet binding that does not equal the stored binding is refused. An installation-kind facet scope maps to installation; a tenant scope without an owning group is resolved through IAM to the tenant's authorising group, never invented; unrepresentable scopes are refused.
+A `verified` query result means the fact was observed, including a negative one; only disposition `approved` with current qualification supports the protected action. A facet binding that does not equal the stored binding is refused. An installation-kind facet scope maps to installation. An owning group is never invented: facets whose tenant scope requires one reach only cases that have one, and a facet without one reaches only tenant cases without one, except where IAM resolves the single authorising group. For `ContentSecurityProcedureV1`, `groupId` maps to `ownerGroupId`, `organisationId` to an organisation restriction and `accountId` to a personal restriction only where IAM resolves that account's personal group; any identifier that cannot be matched exactly refuses.
 
 Other published consumers declare their own receiving ports. They map as follows; where the port cannot carry what admission requires, it is not yet satisfiable and is listed for reconciliation.
 
@@ -891,3 +914,29 @@ export interface Service {
 ```
 
 Conformance: scope and grant denial, changed operation digest, stale/expired route, pending case, invalid proof, exact duplicate and conflicting request inputs, unavailable Workflow, and independent read-back. Target documentation only.
+
+### Content Security governed procedure binding (compatibility 1, additive target)
+
+Use the existing scope-capable Subscription/Transport workflow outcome semantics for actual installation, tenant or owning group. The compatibility-1 ContentSecurityProcedure projection below is structurally independent of consumer implementation; it maps to existing requestApproval and getOutcome, not a new procedure engine, browser route or permission. True tenant scope without an owning group is supported, never fabricate one.
+
+~~~ts
+export namespace ContentSecurityProcedureV1 {
+ export type Scope = {installationId:string;kind:'installation'} |
+  {installationId:string;kind:'tenant';tenantId:string;organisationId?:string;groupId?:string;accountId?:string}
+ export type Ref = {owner:string;type:string;id:string;scope:Scope;revision?:string}
+ export type Context = {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:string}
+ export type Binding = {source:Ref;operation:string;operationKey:string;requestId:string;
+  target:Ref;targetRevision:string;intentDigest:string;profile:'sha256-v1';
+  participants:readonly Ref[];requiredRoutes:readonly Ref[];policyRevisions:readonly Ref[]}
+ export type Qualification = {status:'verified';value:{case:Ref;binding:Binding;
+  disposition:'approved'|'rejected'|'pending'|'contested'|'withdrawn'|'invalid';
+  qualification:'current'|'invalid'|'pending'|'unavailable';stageProofs:readonly Ref[];
+  audit:readonly Ref[];effectiveAt:string};revision:string;observedAt:string;validUntil:string} |
+  {status:'refused'|'unknown'|'unavailable';code:string}
+ export interface Service {
+  getContentSecurityOutcome(c:Context,x:{case:Ref;expectedBinding:Binding}):Promise<Qualification>
+ }
+}
+~~~
+
+Policy and the source establish current applicable requiredRoutes and policyRevisions before using existing case admission; the source retains exact request/operation identity and expected revision plus canonical SHA-256 intent commitment. This is read-only qualification through workflow.outcome.read. Project the actual source-bound Workflow case against every field; only current approved with matching qualified all mandatory routes, verified participant separation, stage proofs and required Audit receipt plus current validity meets the requirement. Missing/stale/contradictory or pending proof refuses; no implicit non-applicability from missing case, no grant or domain commitment. Do not synchronously call back into Content Security.

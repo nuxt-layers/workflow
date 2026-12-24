@@ -88,6 +88,7 @@ Informative: published consumers of Workflow facets or of procedure evidence tha
 
 | Entry | Relationship | Verified reference |
 |---|---|---|
+| Content Security consumption | Content Security procedure facet | [CONTRACT.md](https://github.com/nuxt-layers/content-security/blob/master/CONTRACT.md) |
 | Booking consumption | Procedure requirement and outcome | [CONTRACT.md](https://github.com/nuxt-layers/booking/blob/master/CONTRACT.md) |
 | Subscription consumption | Subscription facet | [CONTRACT.md](https://github.com/nuxt-layers/subscription/blob/master/CONTRACT.md) |
 | Policy consumption | Policy facet and requirement source | [CONTRACT.md](https://github.com/nuxt-layers/policy/blob/master/CONTRACT.md) |

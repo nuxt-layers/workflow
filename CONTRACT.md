@@ -178,3 +178,29 @@ export interface Service {
 ```
 
 Conformance: scope and grant denial, changed operation digest, stale/expired route, pending case, invalid proof, exact duplicate and conflicting request inputs, unavailable Workflow, and independent read-back. Target documentation only.
+
+## Content Security governed procedure binding (compatibility 1, additive target)
+
+Use the existing scope-capable Subscription/Transport workflow outcome semantics for actual installation, tenant or owning group. The compatibility-1 ContentSecurityProcedure projection below is structurally independent of consumer implementation; it maps to existing requestApproval and getOutcome, not a new procedure engine, browser route or permission. True tenant scope without an owning group is supported, never fabricate one.
+
+~~~ts
+export namespace ContentSecurityProcedureV1 {
+ export type Scope = {installationId:string;kind:'installation'} |
+  {installationId:string;kind:'tenant';tenantId:string;organisationId?:string;groupId?:string;accountId?:string}
+ export type Ref = {owner:string;type:string;id:string;scope:Scope;revision?:string}
+ export type Context = {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:string}
+ export type Binding = {source:Ref;operation:string;operationKey:string;requestId:string;
+  target:Ref;targetRevision:string;intentDigest:string;profile:'sha256-v1';
+  participants:readonly Ref[];requiredRoutes:readonly Ref[];policyRevisions:readonly Ref[]}
+ export type Qualification = {status:'verified';value:{case:Ref;binding:Binding;
+  disposition:'approved'|'rejected'|'pending'|'contested'|'withdrawn'|'invalid';
+  qualification:'current'|'invalid'|'pending'|'unavailable';stageProofs:readonly Ref[];
+  audit:readonly Ref[];effectiveAt:string};revision:string;observedAt:string;validUntil:string} |
+  {status:'refused'|'unknown'|'unavailable';code:string}
+ export interface Service {
+  getContentSecurityOutcome(c:Context,x:{case:Ref;expectedBinding:Binding}):Promise<Qualification>
+ }
+}
+~~~
+
+Policy and the source establish current applicable requiredRoutes and policyRevisions before using existing case admission; the source retains exact request/operation identity and expected revision plus canonical SHA-256 intent commitment. This is read-only qualification through workflow.outcome.read. Project the actual source-bound Workflow case against every field; only current approved with matching qualified all mandatory routes, verified participant separation, stage proofs and required Audit receipt plus current validity meets the requirement. Missing/stale/contradictory or pending proof refuses; no implicit non-applicability from missing case, no grant or domain commitment. Do not synchronously call back into Content Security.

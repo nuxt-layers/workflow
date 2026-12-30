@@ -1,0 +1,609 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "workflow",
+  "name": "Workflow",
+  "description": "Owns human approval routes, cases, assignments, delegation, quorum, decisions and qualified approval outcomes; source owners retain final business decisions.",
+  "kind": "capability",
+  "subtype": "service",
+  "classification": "platform",
+  "ownership": "domain",
+  "designRecord": "docs/capabilities/workflow/capability-record.md",
+  "provides": [
+    {
+      "id": "approval-route",
+      "type": "service",
+      "description": "approval route within the stated ownership boundary."
+    },
+    {
+      "id": "approval-case",
+      "type": "service",
+      "description": "approval case within the stated ownership boundary."
+    },
+    {
+      "id": "approver-assignment",
+      "type": "service",
+      "description": "approver assignment within the stated ownership boundary."
+    },
+    {
+      "id": "approval-decision",
+      "type": "service",
+      "description": "approval decision within the stated ownership boundary."
+    },
+    {
+      "id": "approval-outcome",
+      "type": "service",
+      "description": "approval outcome within the stated ownership boundary."
+    },
+    {
+      "id": "approval-history",
+      "type": "query",
+      "description": "Scoped decision history, source qualification and evidence references."
+    },
+    {
+      "id": "workflow-http",
+      "type": "http-api",
+      "description": "Mapped protected API for native operations."
+    },
+    {
+      "id": "workflow-errors",
+      "type": "errors",
+      "description": "Stable source failure catalogue and qualified outcomes."
+    },
+    {
+      "id": "workflow-events",
+      "type": "event",
+      "description": "Committed versioned route, case and assignment lifecycle events."
+    },
+    {
+      "id": "workflow-settings",
+      "type": "configuration",
+      "description": "Owned settings declarations and effective revision."
+    },
+    {
+      "id": "workflow-jobs",
+      "type": "service",
+      "description": "Durable due checkpoints, relay and reconciliation handlers."
+    },
+    {
+      "id": "workflow-reports",
+      "type": "query",
+      "description": "Authorised measures and source-qualified reporting contributions."
+    },
+    {
+      "id": "workflow-portability",
+      "type": "service",
+      "description": "Versioned route exchange and protected case exports."
+    },
+    {
+      "id": "workflow-presentation",
+      "type": "presentation",
+      "description": "Optional Approvals workspace and embedded components."
+    },
+    {
+      "id": "help-resources",
+      "type": "data",
+      "description": "Native source-scoped operational and developer help."
+    },
+    {
+      "id": "internationalisation-resources",
+      "type": "data",
+      "description": "Namespaced complete interface message catalogue."
+    },
+    {
+      "id": "workflow-operations",
+      "type": "query",
+      "description": "Scoped health, receipts and recovery operations."
+    },
+    {
+      "id": "workflow-disposition",
+      "type": "service",
+      "description": "Verified preservation and privacy disposition."
+    },
+    {
+      "id": "workflow-discovery",
+      "type": "query",
+      "description": "Authorised native discovery and source projection."
+    },
+    {
+      "id": "procedure-requirement-evidence",
+      "type": "port",
+      "description": "Workflow-defined source binding and independent current policy-requirement evidence verification contract; Policy retains policy evaluation and provenance."
+    }
+  ],
+  "requires": [
+    {
+      "id": "identity",
+      "interface": "standing-query",
+      "optional": false,
+      "scope": "Current principal standing",
+      "rationale": "Current principal standing; enforce the canonical design."
+    },
+    {
+      "id": "identity",
+      "interface": "directory-query",
+      "optional": false,
+      "scope": "Resolve scoped eligible selectors",
+      "rationale": "Resolve scoped eligible selectors; enforce the canonical design."
+    },
+    {
+      "id": "authentication",
+      "interface": "authentication-assertion",
+      "optional": false,
+      "scope": "Trusted current human or service assertion",
+      "rationale": "Trusted current human or service assertion; enforce the canonical design."
+    },
+    {
+      "id": "authorisation",
+      "interface": "access-decision",
+      "optional": false,
+      "scope": "Live resource authority",
+      "rationale": "Live resource authority; enforce the canonical design."
+    },
+    {
+      "id": "clock",
+      "interface": "current-time",
+      "optional": false,
+      "scope": "Qualified time",
+      "rationale": "Qualified time; enforce the canonical design."
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-arithmetic",
+      "optional": false,
+      "scope": "Deadlines and elapsed waiting",
+      "rationale": "Deadlines and elapsed waiting; enforce the canonical design."
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-validation",
+      "optional": false,
+      "scope": "Validate qualified instants",
+      "rationale": "Validate qualified instants; enforce the canonical design."
+    },
+    {
+      "id": "clock",
+      "interface": "time-zone-interpretation",
+      "optional": false,
+      "scope": "Local deadline disambiguation",
+      "rationale": "Local deadline disambiguation; enforce the canonical design."
+    },
+    {
+      "id": "configuration",
+      "interface": "effective-settings",
+      "optional": false,
+      "scope": "Live mode effective settings",
+      "rationale": "Live mode effective settings; enforce the canonical design."
+    },
+    {
+      "id": "cryptographic",
+      "interface": "content-digests",
+      "optional": false,
+      "scope": "Canonical source binding",
+      "rationale": "Canonical source binding; enforce the canonical design."
+    },
+    {
+      "id": "cryptographic",
+      "interface": "authenticated-encryption",
+      "optional": false,
+      "scope": "Protected query cursors",
+      "rationale": "Protected query cursors; enforce the canonical design."
+    },
+    {
+      "id": "cryptographic",
+      "interface": "cryptographic-profiles",
+      "optional": false,
+      "scope": "Eligible cryptographic profiles",
+      "rationale": "Eligible cryptographic profiles; enforce the canonical design."
+    },
+    {
+      "id": "random-signature",
+      "interface": "generate-uuid",
+      "optional": false,
+      "scope": "Stable owned identifiers",
+      "rationale": "Stable owned identifiers; enforce the canonical design."
+    },
+    {
+      "id": "error-normalisation",
+      "interface": "normalise-error",
+      "optional": false,
+      "scope": "Source error projection",
+      "rationale": "Source error projection; enforce the canonical design."
+    },
+    {
+      "id": "audit",
+      "interface": "evidence-intake",
+      "optional": false,
+      "scope": "Independent direct evidence custody",
+      "rationale": "Independent direct evidence custody; enforce the canonical design."
+    },
+    {
+      "id": "privacy",
+      "interface": "disclosure-constraint",
+      "optional": false,
+      "scope": "Live disclosure",
+      "rationale": "Live disclosure; enforce the canonical design."
+    },
+    {
+      "id": "privacy",
+      "interface": "retention-coordination",
+      "optional": false,
+      "scope": "Live retention and disposition",
+      "rationale": "Live retention and disposition; enforce the canonical design."
+    },
+    {
+      "id": "legal-compliance",
+      "interface": "qualified-constraint",
+      "optional": true,
+      "scope": "Applicable legal constraints",
+      "absenceMode": "Block affected operation if mandatory legal constraint cannot be established",
+      "rationale": "Applicable legal constraints; enforce the canonical design."
+    },
+    {
+      "id": "verification",
+      "interface": "qualified-finding",
+      "optional": true,
+      "scope": "Applicable specialist evidence",
+      "absenceMode": "Block affected qualification if required evidence unavailable",
+      "rationale": "Applicable specialist evidence; enforce the canonical design."
+    },
+    {
+      "id": "scheduler",
+      "interface": "schedule-registration",
+      "optional": true,
+      "scope": "Optional scheduled mode",
+      "absenceMode": "Use native durable owner checkpoints",
+      "rationale": "Optional scheduled mode; enforce the canonical design."
+    },
+    {
+      "id": "scheduler",
+      "interface": "occurrence-dispatch",
+      "optional": true,
+      "scope": "Optional scheduled mode",
+      "absenceMode": "Use native due evaluation",
+      "rationale": "Optional scheduled mode; enforce the canonical design."
+    },
+    {
+      "id": "message-queue",
+      "interface": "message-handoff",
+      "optional": true,
+      "scope": "Optional distribution",
+      "absenceMode": "Keep durable outbox and native queries; no delivery claim",
+      "rationale": "Optional distribution; enforce the canonical design."
+    },
+    {
+      "id": "notifications",
+      "interface": "notice-intake",
+      "optional": true,
+      "scope": "Optional invitations and reminders",
+      "absenceMode": "Use native worklist without notice delivery",
+      "rationale": "Optional invitations and reminders; enforce the canonical design."
+    },
+    {
+      "id": "logging",
+      "interface": "diagnostic-intake",
+      "optional": true,
+      "scope": "Optional diagnostic delivery",
+      "absenceMode": "Bounded health counters; no diagnostic custody claim",
+      "rationale": "Optional diagnostic delivery; enforce the canonical design."
+    },
+    {
+      "id": "integrations",
+      "interface": "provider-operation",
+      "optional": true,
+      "scope": "Optional external evidence",
+      "absenceMode": "Refuse affected external evidence operations",
+      "rationale": "Optional external evidence; enforce the canonical design."
+    },
+    {
+      "id": "integrations",
+      "interface": "callback-intake",
+      "optional": true,
+      "scope": "Optional external evidence",
+      "absenceMode": "No external callback mode",
+      "rationale": "Optional external evidence; enforce the canonical design."
+    },
+    {
+      "id": "theme-manager",
+      "interface": "effective-theme",
+      "optional": true,
+      "scope": "Selected optional workspace",
+      "absenceMode": "Headless available; workspace disabled",
+      "rationale": "Selected optional workspace; enforce the canonical design."
+    },
+    {
+      "id": "ui",
+      "interface": "component-library",
+      "optional": true,
+      "scope": "Selected optional workspace",
+      "absenceMode": "Headless available; workspace disabled",
+      "rationale": "Selected optional workspace; enforce the canonical design."
+    }
+  ],
+  "relationships": [
+    {
+      "target": "identity",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "authentication",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "authorisation",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "process",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "task",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "scheduler",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "audit",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "checkout",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "time-attendance",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "publisher",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "reporting",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "search",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "help",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "localisation",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "storage",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "content-security",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "temporal-gateway",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "observability",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned information or resource exchange; see canonical design."
+    },
+    {
+      "target": "identity",
+      "type": "interface-consumption",
+      "interface": "standing-query",
+      "rationale": "Current principal standing; enforce the canonical design."
+    },
+    {
+      "target": "identity",
+      "type": "interface-consumption",
+      "interface": "directory-query",
+      "rationale": "Resolve scoped eligible selectors; enforce the canonical design."
+    },
+    {
+      "target": "authentication",
+      "type": "interface-consumption",
+      "interface": "authentication-assertion",
+      "rationale": "Trusted current human or service assertion; enforce the canonical design."
+    },
+    {
+      "target": "authorisation",
+      "type": "interface-consumption",
+      "interface": "access-decision",
+      "rationale": "Live resource authority; enforce the canonical design."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "current-time",
+      "rationale": "Qualified time; enforce the canonical design."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "temporal-arithmetic",
+      "rationale": "Deadlines and elapsed waiting; enforce the canonical design."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "temporal-validation",
+      "rationale": "Validate qualified instants; enforce the canonical design."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "time-zone-interpretation",
+      "rationale": "Local deadline disambiguation; enforce the canonical design."
+    },
+    {
+      "target": "configuration",
+      "type": "interface-consumption",
+      "interface": "effective-settings",
+      "rationale": "Live mode effective settings; enforce the canonical design."
+    },
+    {
+      "target": "cryptographic",
+      "type": "interface-consumption",
+      "interface": "content-digests",
+      "rationale": "Canonical source binding; enforce the canonical design."
+    },
+    {
+      "target": "cryptographic",
+      "type": "interface-consumption",
+      "interface": "authenticated-encryption",
+      "rationale": "Protected query cursors; enforce the canonical design."
+    },
+    {
+      "target": "cryptographic",
+      "type": "interface-consumption",
+      "interface": "cryptographic-profiles",
+      "rationale": "Eligible cryptographic profiles; enforce the canonical design."
+    },
+    {
+      "target": "random-signature",
+      "type": "interface-consumption",
+      "interface": "generate-uuid",
+      "rationale": "Stable owned identifiers; enforce the canonical design."
+    },
+    {
+      "target": "error-normalisation",
+      "type": "interface-consumption",
+      "interface": "normalise-error",
+      "rationale": "Source error projection; enforce the canonical design."
+    },
+    {
+      "target": "audit",
+      "type": "interface-consumption",
+      "interface": "evidence-intake",
+      "rationale": "Independent direct evidence custody; enforce the canonical design."
+    },
+    {
+      "target": "privacy",
+      "type": "interface-consumption",
+      "interface": "disclosure-constraint",
+      "rationale": "Live disclosure; enforce the canonical design."
+    },
+    {
+      "target": "privacy",
+      "type": "interface-consumption",
+      "interface": "retention-coordination",
+      "rationale": "Live retention and disposition; enforce the canonical design."
+    },
+    {
+      "target": "legal-compliance",
+      "type": "interface-consumption",
+      "interface": "qualified-constraint",
+      "rationale": "Applicable legal constraints; enforce the canonical design."
+    },
+    {
+      "target": "verification",
+      "type": "interface-consumption",
+      "interface": "qualified-finding",
+      "rationale": "Applicable specialist evidence; enforce the canonical design."
+    },
+    {
+      "target": "scheduler",
+      "type": "interface-consumption",
+      "interface": "schedule-registration",
+      "rationale": "Optional scheduled mode; enforce the canonical design."
+    },
+    {
+      "target": "scheduler",
+      "type": "interface-consumption",
+      "interface": "occurrence-dispatch",
+      "rationale": "Optional scheduled mode; enforce the canonical design."
+    },
+    {
+      "target": "message-queue",
+      "type": "interface-consumption",
+      "interface": "message-handoff",
+      "rationale": "Optional distribution; enforce the canonical design."
+    },
+    {
+      "target": "notifications",
+      "type": "interface-consumption",
+      "interface": "notice-intake",
+      "rationale": "Optional invitations and reminders; enforce the canonical design."
+    },
+    {
+      "target": "logging",
+      "type": "interface-consumption",
+      "interface": "diagnostic-intake",
+      "rationale": "Optional diagnostic delivery; enforce the canonical design."
+    },
+    {
+      "target": "integrations",
+      "type": "interface-consumption",
+      "interface": "provider-operation",
+      "rationale": "Optional external evidence; enforce the canonical design."
+    },
+    {
+      "target": "integrations",
+      "type": "interface-consumption",
+      "interface": "callback-intake",
+      "rationale": "Optional external evidence; enforce the canonical design."
+    },
+    {
+      "target": "theme-manager",
+      "type": "interface-consumption",
+      "interface": "effective-theme",
+      "rationale": "Selected optional workspace; enforce the canonical design."
+    },
+    {
+      "target": "ui",
+      "type": "interface-consumption",
+      "interface": "component-library",
+      "rationale": "Selected optional workspace; enforce the canonical design."
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0002",
+    "ADR-0006",
+    "ADR-0007",
+    "ADR-0008",
+    "ADR-0009",
+    "ADR-0011",
+    "ADR-0012",
+    "ADR-0016",
+    "ADR-0017",
+    "ADR-0018",
+    "ADR-0019",
+    "ADR-0021",
+    "ADR-0022"
+  ],
+  "unresolvedRelationships": [],
+  "implementation": [
+    "typescript",
+    "nuxt-layer"
+  ],
+  "deployment": [
+    "in-process",
+    "worker"
+  ],
+  "presentation": "optional"
+}
